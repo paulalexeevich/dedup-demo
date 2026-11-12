@@ -1,7 +1,7 @@
 """Doordash P&B-name retrieval-recall set. Queries = raw 'P&B style' names (external, NOT in catalog);
 catalog = their expected BB products + US filler from the full BB export. usage: <catalog_size> <suffix>"""
 import pandas as pd, os, sys
-D = "/Users/pavelp/Desktop/ClaudeVibeCode/Dedup_K/data"; OUT = os.path.join(os.path.dirname(__file__), "..", "data")
+D = os.environ.get("DEDUP_SRC_DATA", "./source_data"); OUT = os.path.join(os.path.dirname(__file__), "..", "data")
 size, suf = int(sys.argv[1]), sys.argv[2]
 d = pd.read_csv(f"{D}/dataset_diageo_3563_doordash_408_June30.csv"); d = d[d.Dataset == "Doordashus"]
 b = pd.read_csv(f"{D}/bb-items-attributes.csv", low_memory=False).drop_duplicates("guid").set_index("guid", drop=False)
