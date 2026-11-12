@@ -1,0 +1,24 @@
+{
+  "name": "dedup-demo",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "scripts": {
+    "os:start": "bash scripts/opensearch.sh start",
+    "os:stop": "bash scripts/opensearch.sh stop",
+    "ingest": "node src/catalog/ingest.ts",
+    "smoke:search": "node src/catalog/smoke.ts",
+    "agent": "scripts/with-env.sh node src/agent/run.ts",
+    "eval": "node --no-warnings src/agent/evaluate.ts",
+    "export:run": "node --no-warnings src/review/export.ts",
+    "web:install": "cd web && npm install",
+    "demo": "cd web && npm run dev"
+  },
+  "dependencies": {
+    "@earendil-works/pi-ai": "^1.5.2",
+    "@earendil-works/pi-durable": "^1.5.2",
+    "@opensearch-project/opensearch": "^3.10.0",
+    "csv-parse": "^7.0.3",
+    "typebox": "^1.4.6"
+  }
+}

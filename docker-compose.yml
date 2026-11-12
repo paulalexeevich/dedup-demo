@@ -1,0 +1,9 @@
+# Alternative to scripts/opensearch.sh when Docker is available.
+services:
+  opensearch:
+    image: opensearchproject/opensearch:2.19.2
+    environment:
+      - discovery.type=single-node
+      - DISABLE_SECURITY_PLUGIN=true
+      - OPENSEARCH_JAVA_OPTS=-Xms1g -Xmx1g
+    ports: ["9200:9200"]

@@ -1,0 +1,17 @@
+node_modules/
+vendor/
+data/*.csv
+data/*.sqlite*
+.env
+.next/
+data/review/
+data/*.log
+
+# proprietary / generated data: code only
+data/*
+!data/.gitkeep
+web/node_modules/
+web/.next/
+web/*.tsbuildinfo
+*.sqlite*
+.DS_Store
