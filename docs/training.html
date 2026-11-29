@@ -117,12 +117,14 @@
 
 <h3>Что делать</h3>
 <pre>npm install
-docker compose up -d          # OpenSearch
-python3 scripts/build_demo_dataset.py   # или build_wdc_dataset.py / build_wa_dataset.py
-npm run ingest
-npm run smoke:search          # recall@k — смотри ниже, ЭТО отдельная метрика
-npm run agent -- --limit 20
+docker compose up -d                 # OpenSearch
+bash scripts/fetch_benchmarks.sh     # качает 3 публичных бенчмарка в data/*_raw (один раз, идемпотентно)
+python3 scripts/build_wa_dataset.py  # или build_wdc_dataset.py / build_wdcb_dataset.py
+npm run ingest -- data/catalog_wa.csv
+npm run smoke:search -- data/queries_wa.csv   # recall@k — смотри ниже, ЭТО отдельная метрика
+npm run agent -- --queries data/queries_wa.csv --limit 20
 npm run demo                  # review UI, http://localhost:3100</pre>
+<p class="small">Датасеты (<code>data/*</code>) не лежат в git — это сторонние бенчмарки, скрипт их скачивает заново из оригинальных источников (webdatacommons.org, anhaidgroup/deepmatcher). Воспроизводимо на чистом клоне — проверено.</p>
 
 <div class="card pitfall">
 <h3><span class="tag tag-caveat">известное трение</span>Препятствия, с которыми мы реально столкнулись</h3>
