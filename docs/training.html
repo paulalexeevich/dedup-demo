@@ -30,11 +30,11 @@
   .toc a { display: block; padding: .15rem 0; color: var(--accent); text-decoration: none; font-size: .95rem; }
   .toc a:hover { text-decoration: underline; }
   .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.4rem; margin: 1rem 0; }
-  .goal { border-left: 4px solid var(--accent); }
-  .outcome { border-left: 4px solid var(--good); }
-  .pitfall { border-left: 4px solid var(--warn); }
-  .finding { border-left: 4px solid var(--bad); }
-  .card h4 { margin-top: 0; }
+  .goal { background: color-mix(in srgb, var(--accent) 9%, var(--card)); border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+  .outcome { background: color-mix(in srgb, var(--good) 9%, var(--card)); border-color: color-mix(in srgb, var(--good) 40%, var(--border)); }
+  .pitfall { background: color-mix(in srgb, var(--warn) 9%, var(--card)); border-color: color-mix(in srgb, var(--warn) 40%, var(--border)); }
+  .finding { background: color-mix(in srgb, var(--bad) 9%, var(--card)); border-color: color-mix(in srgb, var(--bad) 40%, var(--border)); }
+  .card h3, .card h4 { margin-top: 0; font-size: 1rem; color: inherit; }
   code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
   code { background: var(--code-bg); padding: .1rem .35rem; border-radius: 4px; font-size: .9em; }
   pre { background: var(--code-bg); padding: .9rem 1.1rem; border-radius: 8px; overflow-x: auto; font-size: .85rem; }
@@ -113,9 +113,9 @@
 <hr>
 
 <h2 id="step0">Step 0 — установка, подключение, первый прогон</h2>
-<div class="card goal"><h4>Цель</h4>Получить рабочий E2E-пайплайн и увидеть его части по отдельности: ретрив → LLM-решение → человек-ревьюер.</div>
+<div class="card goal"><h3>Цель</h3>Получить рабочий E2E-пайплайн и увидеть его части по отдельности: ретрив → LLM-решение → человек-ревьюер.</div>
 
-<h4>Что делать</h4>
+<h3>Что делать</h3>
 <pre>npm install
 docker compose up -d          # OpenSearch
 python3 scripts/build_demo_dataset.py   # или build_wdc_dataset.py / build_wa_dataset.py
@@ -125,7 +125,7 @@ npm run agent -- --limit 20
 npm run demo                  # review UI, http://localhost:3100</pre>
 
 <div class="card pitfall">
-<h4><span class="tag tag-caveat">известное трение</span>Препятствия, с которыми мы реально столкнулись</h4>
+<h3><span class="tag tag-caveat">известное трение</span>Препятствия, с которыми мы реально столкнулись</h3>
 <ul>
 <li><strong>Docker Desktop не запущен.</strong> <code>docker compose up -d</code> зависает/ошибается молча — проверь <code>docker info</code> перед запуском.</li>
 <li><strong>Node &lt; 22.18 не умеет нативно <code>.ts</code>.</strong> Симптом: <code>ERR_UNKNOWN_FILE_EXTENSION</code>. Решение уже внесено в <code>package.json</code> — флаг <code>--experimental-strip-types</code> добавлен во все npm-скрипты.</li>
@@ -134,13 +134,13 @@ npm run demo                  # review UI, http://localhost:3100</pre>
 </div>
 
 <div class="card outcome">
-<h4>Критерий успеха шага</h4>
+<h3>Критерий успеха шага</h3>
 <ul>
 <li><code>npm run smoke:search</code> даёт recall@30 ≥ 90% — если ниже, дальше идти рано, сначала разбираемся с ретривом, не с промптом.</li>
 <li>Агент прошёл выборку и выдал decision по каждому запросу (<code>missing=0</code> в eval).</li>
 <li>Review UI открывается, видна карточка товара с reasoning агента и попытками поиска.</li>
 </ul>
-<h4>Какие выводы может сделать ученик</h4>
+<h3>Какие выводы может сделать ученик</h3>
 <ul>
 <li>Дедупликация — это <em>retrieval + решение</em>, а не один промпт.</li>
 <li>Recall@k — отдельная, самостоятельная метрика, которую нужно проверить ДО того, как трогать промпт.</li>
@@ -150,9 +150,9 @@ npm run demo                  # review UI, http://localhost:3100</pre>
 <hr>
 
 <h2 id="step1">Step 1 — ручная проверка результатов, потом Claude Code</h2>
-<div class="card goal"><h4>Цель</h4>Научиться не доверять сырой метрике и не доверять слепо даже авторитетному источнику (статье, второй модели).</div>
+<div class="card goal"><h3>Цель</h3>Научиться не доверять сырой метрике и не доверять слепо даже авторитетному источнику (статье, второй модели).</div>
 
-<h4>Что делать</h4>
+<h3>Что делать</h3>
 <ol>
 <li>Прогнать baseline на 100-200 запросах, посмотреть <code>npm run eval -- --errors</code>.</li>
 <li><strong>Сначала вручную</strong> классифицировать 15-25 ошибок: сверить сырые поля (<code>modelno</code>/<code>brand</code>/заголовок) запроса и того, что нашёл агент. Определить: это реальная ошибка агента, или ground truth сам неполон/ошибочен?</li>
@@ -160,7 +160,7 @@ npm run demo                  # review UI, http://localhost:3100</pre>
 </ol>
 
 <div class="card finding">
-<h4><span class="tag tag-checked">проверено на данных</span>Пример из реального прогона (Walmart-Amazon)</h4>
+<h3><span class="tag tag-checked">проверено на данных</span>Пример из реального прогона (Walmart-Amazon)</h3>
 <div class="example">
 <div class="q">Запрос: «wintec filemate <strong>4gb</strong> compactflash memory card» (модель 3fmcf<strong>4gb</strong>-r)</div>
 <div class="q">Официальный ответ ground truth: «wintec filemate <strong>32 gb</strong> s-professional compactflash card» (модель 3fmcf<strong>32gb</strong>s-r)</div>
@@ -169,8 +169,8 @@ npm run demo                  # review UI, http://localhost:3100</pre>
 </div>
 
 <div class="card outcome">
-<h4>Критерий успеха шага</h4>Минимум 15 ошибок классифицировано вручную с обоснованием ДО обращения к Claude Code; расхождения с мнением Claude Code объяснены, а не приняты на веру.
-<h4>Какие выводы может сделать ученик</h4>
+<h3>Критерий успеха шага</h3>Минимум 15 ошибок классифицировано вручную с обоснованием ДО обращения к Claude Code; расхождения с мнением Claude Code объяснены, а не приняты на веру.
+<h3>Какие выводы может сделать ученик</h3>
 <ul>
 <li>FP/FN — не всегда ошибка агента, иногда дефект разметки эталона.</li>
 <li>Авторитетный источник (статья авторов бенчмарка, более умная модель) тоже может ошибаться — сверяй с сырыми данными, а не наоборот.</li>
@@ -180,9 +180,9 @@ npm run demo                  # review UI, http://localhost:3100</pre>
 <hr>
 
 <h2 id="step2">Step 2 — тюнинг инструкций под конкретный датасет</h2>
-<div class="card goal"><h4>Цель</h4>Научиться формулировать гипотезу из конкретных ошибок и честно проверять её на НЕ ВИДЕННЫХ ранее данных.</div>
+<div class="card goal"><h3>Цель</h3>Научиться формулировать гипотезу из конкретных ошибок и честно проверять её на НЕ ВИДЕННЫХ ранее данных.</div>
 
-<h4>Обязательная дисциплина</h4>
+<h3>Обязательная дисциплина</h3>
 <ol>
 <li>Проанализировать ошибки на выборке №1 (round1).</li>
 <li>Сформулировать гипотезу — что именно в инструкции нужно изменить и почему (со ссылкой на конкретные query_id).</li>
@@ -192,7 +192,7 @@ npm run demo                  # review UI, http://localhost:3100</pre>
 </ol>
 
 <div class="card pitfall">
-<h4><span class="tag tag-caveat">реальный отрицательный результат — это нормально</span></h4>
+<h3><span class="tag tag-caveat">реальный отрицательный результат — это нормально</span></h3>
 <p>Мы проверили гипотезу «явный словарь критических атрибутов по категории + two-step процедура» на 200 свежих запросах Walmart-Amazon. Результат: baseline F1=77.3%, category-hybrid F1=76.6% — <strong>гипотеза не подтвердилась</strong>, разница в пределах шума. Это не провал упражнения, это ценный результат: число подтверждённых ошибок было одинаковым во всех вариантах (16 vs 15 vs 16) — промпт не управляет тем, чего просто нет в тексте (пропущенный номер модели промптом не восстановить).</p>
 </div>
 
@@ -214,8 +214,8 @@ npm run demo                  # review UI, http://localhost:3100</pre>
 <div class="example"><div class="q">«TUDOR Black Bay S&G (M79733N-0006)» ($4000, похоже на подлинные) заматчено с «Replica Tudor Black Bay S&G Watch» ($209) — здесь уже <strong>официальный ответ</strong> бенчмарка выглядит сомнительно (связал настоящие часы с подделкой).</div></div>
 
 <div class="card outcome">
-<h4>Критерий успеха шага</h4>Есть число на выборке 1 (откуда взялась гипотеза), число на выборке 2 (свежей) для baseline и новой инструкции — и честный вывод, подтвердилась гипотеза или нет.
-<h4>Какие выводы может сделать ученик</h4>
+<h3>Критерий успеха шага</h3>Есть число на выборке 1 (откуда взялась гипотеза), число на выборке 2 (свежей) для baseline и новой инструкции — и честный вывод, подтвердилась гипотеза или нет.
+<h3>Какие выводы может сделать ученик</h3>
 <ul>
 <li>Одно и то же изменение промпта может улучшить один домен и ухудшить другой (суффиксы модели: WDC vs Walmart-Amazon).</li>
 <li>Отрицательный результат эксперимента так же ценен, как и положительный.</li>
@@ -225,9 +225,9 @@ npm run demo                  # review UI, http://localhost:3100</pre>
 <hr>
 
 <h2 id="step3">Step 3 — выбор модели: качество и цена</h2>
-<div class="card goal"><h4>Цель</h4>Сравнивать модели системно по таблице цена/качество, а не по интуиции «новее — наверное лучше».</div>
+<div class="card goal"><h3>Цель</h3>Сравнивать модели системно по таблице цена/качество, а не по интуиции «новее — наверное лучше».</div>
 
-<h4>Реальный результат (100 запросов, одна и та же инструкция и выборка)</h4>
+<h3>Реальный результат (100 запросов, одна и та же инструкция и выборка)</h3>
 <table>
 <thead><tr><th>Модель</th><th>Precision</th><th>Recall</th><th>F1 (аудит)</th><th>Цена / 100 запросов</th></tr></thead>
 <tbody>
@@ -240,13 +240,13 @@ npm run demo                  # review UI, http://localhost:3100</pre>
 <p class="small">gpt-4o-mini и o3-mini исключены из финальной таблицы: o3-mini недоступна по текущему API-ключу (404), gpt-4o-mini не дошла до решения в 13% запросов (упёрлась в лимит ходов) — смещённая, нечестная для сравнения выборка.</p>
 
 <div class="card finding">
-<h4><span class="tag tag-new">неожиданная находка</span></h4>
+<h3><span class="tag tag-new">неожиданная находка</span></h3>
 Самая дешёвая из протестированных моделей (gpt-6-luna, в 44 раза дешевле gpt-5.2) показала <strong>лучший</strong> результат по всем трём метрикам одновременно. «Новее и дороже» ≠ «точнее» — единственный способ узнать это — измерить.
 </div>
 
 <div class="card outcome">
-<h4>Критерий успеха шага</h4>Таблица модель × precision × recall × F1(аудит) × цена; явный вывод, какая модель оптимальна для какого сценария.
-<h4>Какие выводы может сделать ученик</h4>
+<h3>Критерий успеха шага</h3>Таблица модель × precision × recall × F1(аудит) × цена; явный вывод, какая модель оптимальна для какого сценария.
+<h3>Какие выводы может сделать ученик</h3>
 <ul>
 <li>Дороже не значит точнее — нужно измерять, а не предполагать.</li>
 <li>Таблица цена/качество — инструмент решения, не ранжирование по единственной цифре.</li>
@@ -256,7 +256,7 @@ npm run demo                  # review UI, http://localhost:3100</pre>
 <hr>
 
 <h2 id="step4">Step 4 — агент управляет ретривом</h2>
-<div class="card goal"><h4>Цель</h4>Показать, что LLM-агент может влиять не только на финальное решение, но и на сам механизм поиска кандидатов.</div>
+<div class="card goal"><h3>Цель</h3>Показать, что LLM-агент может влиять не только на финальное решение, но и на сам механизм поиска кандидатов.</div>
 
 <p>Добавлены два новых параметра инструмента <code>search_catalog</code>:</p>
 <ul>
@@ -272,7 +272,7 @@ parameters: obj({
 })</pre>
 
 <div class="card finding">
-<h4><span class="tag tag-checked">проверено живым прогоном</span></h4>
+<h3><span class="tag tag-checked">проверено живым прогоном</span></h3>
 <div class="example">
 <div class="q">Запрос: «wintec filemate 16gb color mini usb flash drive aqua» — первый поиск ничего убедительного не вернул.</div>
 <div class="m">Агент сам повторил поиск с <code>fuzziness: "2"</code> (более мягкое совпадение) для той же фразы — модель самостоятельно решила ослабить точность поиска, а не просто переформулировать название.</div>
@@ -280,8 +280,8 @@ parameters: obj({
 </div>
 
 <div class="card outcome">
-<h4>Критерий успеха шага</h4>В логах поиска (<code>searches.params</code>) виден хотя бы один случай, где агент осознанно изменил <code>topN</code> или <code>fuzziness</code> относительно дефолта — не случайно, а в ответ на неуверенность в первом результате.
-<h4>Какие выводы может сделать ученик</h4>
+<h3>Критерий успеха шага</h3>В логах поиска (<code>searches.params</code>) виден хотя бы один случай, где агент осознанно изменил <code>topN</code> или <code>fuzziness</code> относительно дефолта — не случайно, а в ответ на неуверенность в первом результате.
+<h3>Какие выводы может сделать ученик</h3>
 <ul>
 <li>Агент может адаптировать стратегию поиска под собственную неуверенность, а не только переформулировать запрос текстом.</li>
 <li>Контроль ретрива — отдельный рычаг, независимый от инструкций по matching (Step 2) и от выбора модели (Step 3).</li>
