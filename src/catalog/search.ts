@@ -34,7 +34,7 @@ const clean = (v?: string | null) => (v && !["", "nan", "various", "party"].incl
 export async function searchCandidates(
 	client: Client,
 	q: ProductQuery,
-	opts: { topN?: number; excludeGuid?: string } = {},
+	opts: { topN?: number; excludeGuid?: string; fuzziness?: "AUTO" | "0" | "1" | "2" } = {},
 ): Promise<Candidate[]> {
 	const topN = Math.min(opts.topN ?? MAX_CANDIDATES, MAX_CANDIDATES);
 	const should: object[] = [];
@@ -52,7 +52,7 @@ export async function searchCandidates(
 			_source: ["guid", "name", "pack_type", "pack_size", "size", "category", "classification", "image_url"],
 			query: {
 				bool: {
-					must: [{ multi_match: { query: q.name, fields: ["name^3", "full_name"], type: "best_fields", fuzziness: "AUTO" } }],
+					must: [{ multi_match: { query: q.name, fields: ["name^3", "full_name"], type: "best_fields", fuzziness: opts.fuzziness ?? "AUTO" } }],
 					should,
 					...(opts.excludeGuid ? { must_not: [{ term: { guid: opts.excludeGuid } }] } : {}),
 				},

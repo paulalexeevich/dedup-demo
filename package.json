@@ -6,11 +6,11 @@
   "scripts": {
     "os:start": "bash scripts/opensearch.sh start",
     "os:stop": "bash scripts/opensearch.sh stop",
-    "ingest": "node src/catalog/ingest.ts",
-    "smoke:search": "node src/catalog/smoke.ts",
-    "agent": "scripts/with-env.sh node src/agent/run.ts",
-    "eval": "node --no-warnings src/agent/evaluate.ts",
-    "export:run": "node --no-warnings src/review/export.ts",
+    "ingest": "node --experimental-strip-types src/catalog/ingest.ts",
+    "smoke:search": "node --experimental-strip-types src/catalog/smoke.ts",
+    "agent": "scripts/with-env.sh node --experimental-strip-types src/agent/run.ts",
+    "eval": "node --no-warnings --experimental-strip-types src/agent/evaluate.ts",
+    "export:run": "node --no-warnings --experimental-strip-types src/review/export.ts",
     "web:install": "cd web && npm install",
     "demo": "cd web && npm run dev"
   },

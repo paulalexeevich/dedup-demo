@@ -4,7 +4,7 @@ import { openResultsDb } from "../shared/db.ts";
 
 /** Score agent decisions against the 100 golden pairs. */
 const db = openResultsDb();
-const queries: Record<string, string>[] = parse(readFileSync("data/queries_100.csv"), { columns: true });
+const queries: Record<string, string>[] = parse(readFileSync(process.env.QUERIES_CSV ?? "data/queries_100.csv"), { columns: true });
 const dec = new Map((db.prepare("SELECT * FROM decisions").all() as any[]).map((d) => [d.query_id, d]));
 let tp = 0, fp = 0, fn = 0, tn = 0, wrongGuid = 0, missing = 0;
 const errors: string[] = [];
@@ -12,8 +12,11 @@ for (const q of queries) {
 	const d = dec.get(q.query_id);
 	if (!d || d.decision === "error") { missing++; continue; }
 	const matched: string[] = JSON.parse(d.matched_guids);
+	// expected_guids (pipe-separated): all catalog entries that are true duplicates of this query (a cluster can
+	// have more than one), falling back to the single expected_guid for datasets that only have one.
+	const expected = new Set(q.expected_guids ? q.expected_guids.split("|").filter(Boolean) : [q.expected_guid]);
 	if (q.label === "duplicate") {
-		if (d.decision === "match" && matched.includes(q.expected_guid)) tp++;
+		if (d.decision === "match" && matched.some((g) => expected.has(g))) tp++;
 		else if (d.decision === "match") { wrongGuid++; fp++; fn++; errors.push(`WRONG_GUID  ${q.name}`); }
 		else { fn++; errors.push(`MISSED      ${q.name}`); }
 	} else {

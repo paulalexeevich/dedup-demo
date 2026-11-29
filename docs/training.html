@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Дедупликация через LLM-агентов — обучающая сессия</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1a1a1a; --muted: #595959; --border: #e0e0e0;
+    --card: #f7f7f8; --accent: #2563eb; --good: #15803d; --bad: #b91c1c; --warn: #b45309;
+    --code-bg: #f1f1f3;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f1115; --fg: #e8e8ea; --muted: #a0a0a8; --border: #2a2d35;
+      --card: #171a21; --accent: #60a5fa; --good: #4ade80; --bad: #f87171; --warn: #fbbf24; --code-bg: #1c2029; }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.6; font-size: 16px;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 2rem 1.5rem 6rem; }
+  h1 { font-size: 1.9rem; margin-bottom: .25rem; }
+  h2 { font-size: 1.5rem; margin-top: 3rem; border-bottom: 2px solid var(--border); padding-bottom: .4rem; }
+  h3 { font-size: 1.15rem; margin-top: 2rem; color: var(--accent); }
+  h4 { font-size: 1rem; margin: 1.2rem 0 .4rem; }
+  .subtitle { color: var(--muted); font-size: 1.05rem; margin-top: 0; }
+  .toc { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.5rem; margin: 1.5rem 0; }
+  .toc a { display: block; padding: .15rem 0; color: var(--accent); text-decoration: none; font-size: .95rem; }
+  .toc a:hover { text-decoration: underline; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.4rem; margin: 1rem 0; }
+  .goal { border-left: 4px solid var(--accent); }
+  .outcome { border-left: 4px solid var(--good); }
+  .pitfall { border-left: 4px solid var(--warn); }
+  .finding { border-left: 4px solid var(--bad); }
+  .card h4 { margin-top: 0; }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  code { background: var(--code-bg); padding: .1rem .35rem; border-radius: 4px; font-size: .9em; }
+  pre { background: var(--code-bg); padding: .9rem 1.1rem; border-radius: 8px; overflow-x: auto; font-size: .85rem; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .92rem; }
+  th, td { border: 1px solid var(--border); padding: .5rem .7rem; text-align: left; }
+  th { background: var(--card); }
+  .tag { display: inline-block; font-size: .72rem; font-weight: 600; padding: .15rem .55rem; border-radius: 99px; margin-right: .4rem; }
+  .tag-new { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent); }
+  .tag-checked { background: color-mix(in srgb, var(--good) 20%, transparent); color: var(--good); }
+  .tag-caveat { background: color-mix(in srgb, var(--warn) 25%, transparent); color: var(--warn); }
+  .example { border: 1px dashed var(--border); border-radius: 8px; padding: .8rem 1rem; margin: .6rem 0; font-size: .92rem; }
+  .example .q { color: var(--muted); }
+  .example .m { font-weight: 600; }
+  blockquote { border-left: 3px solid var(--border); margin: 1rem 0; padding: .2rem 1rem; color: var(--muted); font-style: italic; }
+  .step-nav { display: flex; gap: .5rem; flex-wrap: wrap; margin: 1rem 0 2rem; }
+  .step-nav a { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: .4rem .9rem; color: var(--fg); text-decoration: none; font-size: .9rem; }
+  .step-nav a:hover { border-color: var(--accent); }
+  hr { border: none; border-top: 1px solid var(--border); margin: 2.5rem 0; }
+  .small { font-size: .85rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Дедупликация продуктового каталога через LLM-агента</h1>
+<p class="subtitle">Обучающая сессия: от «зачем это вообще нужно» до «как выбрать модель и настроить ретрив» — на реальных прогонах, реальных ошибках и реальных числах.</p>
+
+<div class="toc">
+  <a href="#intro">Вводная часть — зачем это нужно</a>
+  <a href="#theory">Теория: от пары к N×K</a>
+  <a href="#step0">Step 0 — установка и первый прогон</a>
+  <a href="#step1">Step 1 — ручная проверка, потом Claude Code</a>
+  <a href="#step2">Step 2 — тюнинг инструкций под датасет</a>
+  <a href="#step3">Step 3 — выбор модели: качество и цена</a>
+  <a href="#step4">Step 4 — агент управляет ретривом</a>
+</div>
+
+<h2 id="intro">Вводная часть — зачем это нужно</h2>
+<p>Сопоставление и дедупликация записей — рутинная задача практически любого аналитика: два CRM после слияния компаний, прайс-лист поставщика и внутренний каталог, выгрузка из нового источника и уже существующая база. Задача не новая, но она приобретает особое значение для <strong>AI-native компаний</strong>, которые строят агентов для автоматического соединения и анализа разных источников данных: агент, который объединяет данные из API, баз и файлов на лету, обязан уметь решать «это тот же объект или нет» — иначе вся последующая аналитика строится на дублях и расхождениях.</p>
+<p>Любая компания, которая переводит обработку данных на агентов, рано или поздно упирается именно в эту задачу — сопоставление и дедупликация записей из разных источников. Это не нишевая проблема «для ETL-инженеров», это узкое место конкретно для <em>агентных</em> пайплайнов, потому что агент должен решать это сам, без заранее написанных строгих правил на каждый источник.</p>
+
+<h2 id="theory">Теория: от пары к N×K</h2>
+
+<h3>1. Базовая задача — сопоставление пары</h3>
+<p>Даны запись A и запись B. Вопрос: один и тот же реальный объект или нет? Это ядро задачи, но на практике вопрос звучит иначе.</p>
+
+<h3>2. Реальная задача — N×K</h3>
+<p>На практике есть N новых записей и K записей в существующем каталоге. Наивно — проверить все пары: N×K сравнений. При N=10 000 и K=10 000 это <strong>100 000 000</strong> потенциальных пар. Вызвать LLM на каждую — не вариант ни по деньгам, ни по времени.</p>
+<div class="card goal">
+<h4>Поэтому E2E-решение — это два разных механизма, не один:</h4>
+<ul>
+<li><strong>Retrieval / blocking</strong> — сужает K до ~30 кандидатов на один запрос (в этом проекте: OpenSearch, <code>MAX_CANDIDATES = 30</code>). Это отдельный источник ошибок — если верного кандидата не было среди 30, промпт это не исправит.</li>
+<li><strong>Matching</strong> — LLM решает match/no_match только по суженному списку.</li>
+</ul>
+</div>
+
+<h3>3. Precision vs Recall — это бизнес-решение, не техническое</h3>
+<p>Прежде чем сравнивать числа — нужно понять, что дороже для конкретного процесса:</p>
+<ul>
+<li><strong>Ложный match (низкая precision)</strong> — две разные записи объединены в одну. Часто необратимо: исходные записи могут быть потеряны или слиты.</li>
+<li><strong>Пропущенный дубль (низкий recall)</strong> — просто избыточность, обычно устранимая повторным проходом.</li>
+</ul>
+<p class="small">В большинстве дедупликационных сценариев ложный match дороже — отсюда во всех инструкциях ниже предпочтение к осторожности при неоднозначности.</p>
+
+<h3>4. Правило нуля: не верь метрике, пока не проверил её сам</h3>
+<div class="card finding">
+<h4>Это не абстракция — вот что реально произошло в этом проекте:</h4>
+<ul>
+<li>Первая версия eval засчитывала ошибкой случаи, когда агент находил <em>другую</em>, но тоже верную копию товара в каталоге (кластер содержал несколько дублей, а скрипт сравнивал только с одним). После исправления precision выросла с <strong>69.2% до 94.2%</strong> на том же прогоне.</li>
+<li>На бенчмарке WDC-Block выяснилось, что 88% заголовков таблицы A дословно совпадают с таблицей B — каталог был заражён недокументированными дублями, из-за чего «ложные срабатывания» агента (17 из 25 вручную проверенных) на самом деле были правильными ответами.</li>
+<li>Статья авторов этого бенчмарка прямо заявляла: «we make sure the randomly selected records do not match... to not introduce additional matching pairs» — и это оказалось эмпирически неверно для скачанных данных.</li>
+</ul>
+<p><strong>Вывод для курса:</strong> не полагайся на заявленную методологию бенчмарка, статью или даже более умную модель — сверяй с сырыми данными сам.</p>
+</div>
+
+<hr>
+
+<h2 id="step0">Step 0 — установка, подключение, первый прогон</h2>
+<div class="card goal"><h4>Цель</h4>Получить рабочий E2E-пайплайн и увидеть его части по отдельности: ретрив → LLM-решение → человек-ревьюер.</div>
+
+<h4>Что делать</h4>
+<pre>npm install
+docker compose up -d          # OpenSearch
+python3 scripts/build_demo_dataset.py   # или build_wdc_dataset.py / build_wa_dataset.py
+npm run ingest
+npm run smoke:search          # recall@k — смотри ниже, ЭТО отдельная метрика
+npm run agent -- --limit 20
+npm run demo                  # review UI, http://localhost:3100</pre>
+
+<div class="card pitfall">
+<h4><span class="tag tag-caveat">известное трение</span>Препятствия, с которыми мы реально столкнулись</h4>
+<ul>
+<li><strong>Docker Desktop не запущен.</strong> <code>docker compose up -d</code> зависает/ошибается молча — проверь <code>docker info</code> перед запуском.</li>
+<li><strong>Node &lt; 22.18 не умеет нативно <code>.ts</code>.</strong> Симптом: <code>ERR_UNKNOWN_FILE_EXTENSION</code>. Решение уже внесено в <code>package.json</code> — флаг <code>--experimental-strip-types</code> добавлен во все npm-скрипты.</li>
+<li><strong>OPENAI_API_KEY негде взять.</strong> Создай <code>.env</code> в корне (он в <code>.gitignore</code> — <strong>никогда</strong> не коммитится), <code>scripts/with-env.sh</code> подхватит его сам.</li>
+</ul>
+</div>
+
+<div class="card outcome">
+<h4>Критерий успеха шага</h4>
+<ul>
+<li><code>npm run smoke:search</code> даёт recall@30 ≥ 90% — если ниже, дальше идти рано, сначала разбираемся с ретривом, не с промптом.</li>
+<li>Агент прошёл выборку и выдал decision по каждому запросу (<code>missing=0</code> в eval).</li>
+<li>Review UI открывается, видна карточка товара с reasoning агента и попытками поиска.</li>
+</ul>
+<h4>Какие выводы может сделать ученик</h4>
+<ul>
+<li>Дедупликация — это <em>retrieval + решение</em>, а не один промпт.</li>
+<li>Recall@k — отдельная, самостоятельная метрика, которую нужно проверить ДО того, как трогать промпт.</li>
+</ul>
+</div>
+
+<hr>
+
+<h2 id="step1">Step 1 — ручная проверка результатов, потом Claude Code</h2>
+<div class="card goal"><h4>Цель</h4>Научиться не доверять сырой метрике и не доверять слепо даже авторитетному источнику (статье, второй модели).</div>
+
+<h4>Что делать</h4>
+<ol>
+<li>Прогнать baseline на 100-200 запросах, посмотреть <code>npm run eval -- --errors</code>.</li>
+<li><strong>Сначала вручную</strong> классифицировать 15-25 ошибок: сверить сырые поля (<code>modelno</code>/<code>brand</code>/заголовок) запроса и того, что нашёл агент. Определить: это реальная ошибка агента, или ground truth сам неполон/ошибочен?</li>
+<li>Только потом — спросить Claude Code как второе мнение, и явно сравнить со своим выводом.</li>
+</ol>
+
+<div class="card finding">
+<h4><span class="tag tag-checked">проверено на данных</span>Пример из реального прогона (Walmart-Amazon)</h4>
+<div class="example">
+<div class="q">Запрос: «wintec filemate <strong>4gb</strong> compactflash memory card» (модель 3fmcf<strong>4gb</strong>-r)</div>
+<div class="q">Официальный ответ ground truth: «wintec filemate <strong>32 gb</strong> s-professional compactflash card» (модель 3fmcf<strong>32gb</strong>s-r)</div>
+<div class="m">Агент нашёл: карту на 4GB с точно тем же артикулом 3fmcf4gb-r — и был объективно прав. Разметка бенчмарка здесь ошибочна (4GB ≠ 32GB).</div>
+</div>
+</div>
+
+<div class="card outcome">
+<h4>Критерий успеха шага</h4>Минимум 15 ошибок классифицировано вручную с обоснованием ДО обращения к Claude Code; расхождения с мнением Claude Code объяснены, а не приняты на веру.
+<h4>Какие выводы может сделать ученик</h4>
+<ul>
+<li>FP/FN — не всегда ошибка агента, иногда дефект разметки эталона.</li>
+<li>Авторитетный источник (статья авторов бенчмарка, более умная модель) тоже может ошибаться — сверяй с сырыми данными, а не наоборот.</li>
+</ul>
+</div>
+
+<hr>
+
+<h2 id="step2">Step 2 — тюнинг инструкций под конкретный датасет</h2>
+<div class="card goal"><h4>Цель</h4>Научиться формулировать гипотезу из конкретных ошибок и честно проверять её на НЕ ВИДЕННЫХ ранее данных.</div>
+
+<h4>Обязательная дисциплина</h4>
+<ol>
+<li>Проанализировать ошибки на выборке №1 (round1).</li>
+<li>Сформулировать гипотезу — что именно в инструкции нужно изменить и почему (со ссылкой на конкретные query_id).</li>
+<li><strong>Сгенерировать выборку №2, полностью непересекающуюся</strong> с выборкой №1 (см. <code>--exclude-queries</code> в <code>build_wa_dataset.py</code> / <code>build_wdc_dataset.py</code>).</li>
+<li>Сравнить baseline и новую инструкцию <strong>на одной и той же, свежей</strong> выборке №2.</li>
+<li>Честно доложить результат — <strong>в том числе если гипотеза не подтвердилась.</strong></li>
+</ol>
+
+<div class="card pitfall">
+<h4><span class="tag tag-caveat">реальный отрицательный результат — это нормально</span></h4>
+<p>Мы проверили гипотезу «явный словарь критических атрибутов по категории + two-step процедура» на 200 свежих запросах Walmart-Amazon. Результат: baseline F1=77.3%, category-hybrid F1=76.6% — <strong>гипотеза не подтвердилась</strong>, разница в пределах шума. Это не провал упражнения, это ценный результат: число подтверждённых ошибок было одинаковым во всех вариантах (16 vs 15 vs 16) — промпт не управляет тем, чего просто нет в тексте (пропущенный номер модели промптом не восстановить).</p>
+</div>
+
+<h3>Подборка сложных примеров (для построения своей гипотезы)</h3>
+
+<h4>Продукты / grocery <span class="tag tag-checked">проверено</span></h4>
+<div class="example"><div class="q">Конвертация единиц: 16.9 oz ≈ 500 mL, 12 oz ≈ 355 mL, 1 L ≈ 33.8 oz — разные записи одного товара.</div></div>
+<div class="example"><div class="q">Упаковка маскирует размер: Energizer «<strong>8-pack</strong>» (EA92BP-8) vs «<strong>4-pack</strong>» (L92BP4) — суммарно разное количество, агент матчил по бренду/типу, игнорируя цифру в самом артикуле.</div></div>
+
+<h4>Электроника <span class="tag tag-checked">проверено</span></h4>
+<div class="example"><div class="q">Один и тот же паттерн суффикса — противоположный вывод: <code>GS748T</code> vs <code>GS748Tv5</code> — тот же товар (WDC); <code>HD695XZNDC</code> vs <code>HD695XZNFC</code> — <strong>разные</strong> видеокарты (Walmart-Amazon). Суффикс нельзя интерпретировать универсально.</div></div>
+<div class="example"><div class="q">Комплектация: «4×8GB» vs «2×16GB» RAM — одинаковый total, разный SKU.</div></div>
+<div class="example"><div class="q">Длина/количество зашиты в партномере: Belkin <code>A3L791-03</code> (3 фута) vs <code>A3L791-14</code> (14 футов).</div></div>
+<div class="example"><div class="q"><strong>Подлинность как критический атрибут:</strong> «Replica TAG Heuer Monaco Watch CAW2111.FC6183» ($189) заматчено с «TAG Heuer Monaco Chronograph Calibre 12» ($4399, оригинал) — один и тот же артикул, агент проигнорировал слово «Replica». Это реальная, так и не исправленная ошибка — хороший кейс для самостоятельной попытки почитки.</div></div>
+
+<h4>Аксессуары/fashion <span class="tag tag-checked">проверено на WDC-Block</span> <span class="tag tag-caveat">не отдельный бенчмарк — нашлось внутри общего каталога</span></h4>
+<p class="small">В Walmart-Amazon fashion-категорий нет (754 категории — чистая электроника/офис/дом). В WDC-Block (5000×5000 товаров) нашлись реальные примеры: 244 упоминания «watch», 9 — «sunglasses», единичные jewelry/handbags/sneakers.</p>
+<div class="example"><div class="q">«Ray-Ban Unisex RB2168-954-3350 Meteor Classic 50mm Stripped Havana Sunglasses» — дословный дубль под другим id в каталоге, правильно смэтчено.</div></div>
+<div class="example"><div class="q">«TUDOR Black Bay S&G (M79733N-0006)» ($4000, похоже на подлинные) заматчено с «Replica Tudor Black Bay S&G Watch» ($209) — здесь уже <strong>официальный ответ</strong> бенчмарка выглядит сомнительно (связал настоящие часы с подделкой).</div></div>
+
+<div class="card outcome">
+<h4>Критерий успеха шага</h4>Есть число на выборке 1 (откуда взялась гипотеза), число на выборке 2 (свежей) для baseline и новой инструкции — и честный вывод, подтвердилась гипотеза или нет.
+<h4>Какие выводы может сделать ученик</h4>
+<ul>
+<li>Одно и то же изменение промпта может улучшить один домен и ухудшить другой (суффиксы модели: WDC vs Walmart-Amazon).</li>
+<li>Отрицательный результат эксперимента так же ценен, как и положительный.</li>
+</ul>
+</div>
+
+<hr>
+
+<h2 id="step3">Step 3 — выбор модели: качество и цена</h2>
+<div class="card goal"><h4>Цель</h4>Сравнивать модели системно по таблице цена/качество, а не по интуиции «новее — наверное лучше».</div>
+
+<h4>Реальный результат (100 запросов, одна и та же инструкция и выборка)</h4>
+<table>
+<thead><tr><th>Модель</th><th>Precision</th><th>Recall</th><th>F1 (аудит)</th><th>Цена / 100 запросов</th></tr></thead>
+<tbody>
+<tr><td>gpt-5.2 (был дефолт)</td><td>64.6%</td><td>87.5%</td><td>74.3%</td><td>$1.12</td></tr>
+<tr><td>gpt-5-mini</td><td>68.3%</td><td>85.4%</td><td>75.9%</td><td>$0.27</td></tr>
+<tr><td>gpt-5.5</td><td>69.8%</td><td>91.7%</td><td>79.3%</td><td>$2.65</td></tr>
+<tr><td><strong>gpt-6-luna</strong></td><td><strong>71.0%</strong></td><td><strong>91.7%</strong></td><td><strong>80.0%</strong></td><td><strong>$0.06</strong></td></tr>
+</tbody>
+</table>
+<p class="small">gpt-4o-mini и o3-mini исключены из финальной таблицы: o3-mini недоступна по текущему API-ключу (404), gpt-4o-mini не дошла до решения в 13% запросов (упёрлась в лимит ходов) — смещённая, нечестная для сравнения выборка.</p>
+
+<div class="card finding">
+<h4><span class="tag tag-new">неожиданная находка</span></h4>
+Самая дешёвая из протестированных моделей (gpt-6-luna, в 44 раза дешевле gpt-5.2) показала <strong>лучший</strong> результат по всем трём метрикам одновременно. «Новее и дороже» ≠ «точнее» — единственный способ узнать это — измерить.
+</div>
+
+<div class="card outcome">
+<h4>Критерий успеха шага</h4>Таблица модель × precision × recall × F1(аудит) × цена; явный вывод, какая модель оптимальна для какого сценария.
+<h4>Какие выводы может сделать ученик</h4>
+<ul>
+<li>Дороже не значит точнее — нужно измерять, а не предполагать.</li>
+<li>Таблица цена/качество — инструмент решения, не ранжирование по единственной цифре.</li>
+</ul>
+</div>
+
+<hr>
+
+<h2 id="step4">Step 4 — агент управляет ретривом</h2>
+<div class="card goal"><h4>Цель</h4>Показать, что LLM-агент может влиять не только на финальное решение, но и на сам механизм поиска кандидатов.</div>
+
+<p>Добавлены два новых параметра инструмента <code>search_catalog</code>:</p>
+<ul>
+<li><code>topN</code> — сколько кандидатов вернуть (1-30, по умолчанию 30)</li>
+<li><code>fuzziness</code> — <code>"AUTO"</code> (по умолчанию), <code>"1"</code>/<code>"2"</code> (мягче, если название похоже на испорченное), <code>"0"</code> (точное совпадение, для короткого специфичного названия)</li>
+</ul>
+<pre>// src/agent/tools.ts
+parameters: obj({
+  name: str(),
+  pack_type: opt(str()), pack_size: opt(str()), size: opt(str()),
+  topN: opt(int({ minimum: 1, maximum: MAX_CANDIDATES })),
+  fuzziness: opt(str()),
+})</pre>
+
+<div class="card finding">
+<h4><span class="tag tag-checked">проверено живым прогоном</span></h4>
+<div class="example">
+<div class="q">Запрос: «wintec filemate 16gb color mini usb flash drive aqua» — первый поиск ничего убедительного не вернул.</div>
+<div class="m">Агент сам повторил поиск с <code>fuzziness: "2"</code> (более мягкое совпадение) для той же фразы — модель самостоятельно решила ослабить точность поиска, а не просто переформулировать название.</div>
+</div>
+</div>
+
+<div class="card outcome">
+<h4>Критерий успеха шага</h4>В логах поиска (<code>searches.params</code>) виден хотя бы один случай, где агент осознанно изменил <code>topN</code> или <code>fuzziness</code> относительно дефолта — не случайно, а в ответ на неуверенность в первом результате.
+<h4>Какие выводы может сделать ученик</h4>
+<ul>
+<li>Агент может адаптировать стратегию поиска под собственную неуверенность, а не только переформулировать запрос текстом.</li>
+<li>Контроль ретрива — отдельный рычаг, независимый от инструкций по matching (Step 2) и от выбора модели (Step 3).</li>
+</ul>
+</div>
+
+</div>
+</body>
+</html>

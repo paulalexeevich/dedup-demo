@@ -30,7 +30,7 @@ const harness = await Harness.open(await openNodeSqliteStorage(process.env.AGENT
 harness.resume(); // continue anything a previous (crashed) process left unfinished
 
 const promptFor = (q: Record<string, string>) =>
-	`Query product (query_id ${q.query_id}):\n- name: ${q.name}\n- pack_type: ${q.pack_type || "unknown"}\n- pack_size: ${q.pack_size || "unknown"}\n- size: ${q.size || "unknown"}\n- category: ${q.classification || "unknown"}\n\nDoes this product already exist in the catalog?`;
+	`Query product (query_id ${q.query_id}):\n- name: ${q.name}\n- pack_type: ${q.pack_type || "unknown"}\n- pack_size: ${q.pack_size || "unknown"}\n- size: ${q.size || "unknown"}\n- category: ${q.category || q.classification || "unknown"}\n\nDoes this product already exist in the catalog?`;
 
 async function processOne(q: Record<string, string>) {
 	const done = db.prepare("SELECT decision, run_id FROM decisions WHERE query_id = ?").get(q.query_id) as { decision: string; run_id: string } | undefined;

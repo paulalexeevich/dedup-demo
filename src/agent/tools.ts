@@ -1,5 +1,5 @@
 import { defineExtension, defineTool, section } from "@earendil-works/pi-durable";
-import { arr, obj, opt, str } from "@earendil-works/pi-schema";
+import { arr, int, obj, opt, str } from "@earendil-works/pi-schema";
 import type { DatabaseSync } from "node:sqlite";
 import type { Client } from "@opensearch-project/opensearch";
 import { searchCandidates, MAX_CANDIDATES, type Candidate } from "../catalog/search.ts";
@@ -22,20 +22,25 @@ export function makeExtension(db: DatabaseSync, os: Client, hook?: TestHook) {
 
 	const searchCatalog = defineTool({
 		name: "search_catalog",
-		description: `Search the product catalog (OpenSearch). Returns up to ${MAX_CANDIDATES} ranked candidate products.`,
+		description:
+			`Search the product catalog (OpenSearch). Returns up to ${MAX_CANDIDATES} ranked candidate products. ` +
+			`topN and fuzziness are optional retrieval controls: widen (more candidates, looser fuzziness) when you suspect the retrieval missed the match; narrow (fewer candidates, stricter fuzziness) when the name is specific and a wide search returns mostly noise.`,
 		parameters: obj({
 			name: str(),
 			pack_type: opt(str()),
 			pack_size: opt(str()),
 			size: opt(str()),
+			topN: opt(int({ description: `how many ranked candidates to return (1-${MAX_CANDIDATES}, default ${MAX_CANDIDATES})`, minimum: 1, maximum: MAX_CANDIDATES })),
+			fuzziness: opt(str({ description: '"AUTO" (default, tolerates typos), "1" or "2" (looser, for a name you suspect is garbled), or "0" (exact match only, for a very specific/short name)' })),
 		}),
 		replay: "safe", // read-only: safe to rerun after a crash
 		execute: async (args, api) => {
 			const queryId = queryIdOf(api.conversationId);
+			const { topN, fuzziness, ...q } = args as { topN?: number; fuzziness?: "AUTO" | "0" | "1" | "2"; [k: string]: unknown };
 			// TEST ONLY: hide the known pair from retrieval (never revealed to the model) to simulate a retrieval miss.
 			const prior = (db.prepare("SELECT COUNT(*) c FROM searches WHERE query_id = ?").get(queryId) as { c: number }).c;
 			const excludeGuid = hook && (hook.mode === "always" || prior === 0) ? hook.expected.get(queryId) : undefined;
-			const candidates = await searchCandidates(os, args as any, { excludeGuid });
+			const candidates = await searchCandidates(os, q as any, { topN, fuzziness, excludeGuid });
 			db.prepare("INSERT INTO searches (query_id, params, candidates) VALUES (?, ?, ?)").run(queryId, JSON.stringify({ ...args, ...(excludeGuid ? { _test_excluded: excludeGuid } : {}) }), JSON.stringify(candidates));
 			return { output: [{ type: "text", text: formatCandidates(candidates) }] };
 		},
