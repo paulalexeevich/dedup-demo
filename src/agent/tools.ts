@@ -2,7 +2,7 @@ import { defineExtension, defineTool, section } from "@earendil-works/pi-durable
 import { arr, int, obj, opt, str } from "@earendil-works/pi-schema";
 import type { DatabaseSync } from "node:sqlite";
 import type { Client } from "@opensearch-project/opensearch";
-import { searchCandidates, MAX_CANDIDATES, type Candidate } from "../catalog/search.ts";
+import { searchCandidates, DEFAULT_CANDIDATES, MAX_CANDIDATES, type Candidate } from "../catalog/search.ts";
 import { SYSTEM_INSTRUCTIONS } from "./instructions.ts";
 
 /** Resolves the product under review from the durable conversation id (persisted in the results DB). */
@@ -23,14 +23,14 @@ export function makeExtension(db: DatabaseSync, os: Client, hook?: TestHook) {
 	const searchCatalog = defineTool({
 		name: "search_catalog",
 		description:
-			`Search the product catalog (OpenSearch). Returns up to ${MAX_CANDIDATES} ranked candidate products. ` +
-			`topN and fuzziness are optional retrieval controls: widen (more candidates, looser fuzziness) when you suspect the retrieval missed the match; narrow (fewer candidates, stricter fuzziness) when the name is specific and a wide search returns mostly noise.`,
+			`Search the product catalog (OpenSearch). Returns up to ${DEFAULT_CANDIDATES} ranked candidate products by default. ` +
+			`topN and fuzziness are optional retrieval controls: widen (topN up to ${MAX_CANDIDATES}, looser fuzziness) when a default-size search found nothing confident and you suspect retrieval missed the match; narrow (fewer candidates, stricter fuzziness) when the name is specific and a wide search returns mostly noise.`,
 		parameters: obj({
 			name: str(),
 			pack_type: opt(str()),
 			pack_size: opt(str()),
 			size: opt(str()),
-			topN: opt(int({ description: `how many ranked candidates to return (1-${MAX_CANDIDATES}, default ${MAX_CANDIDATES})`, minimum: 1, maximum: MAX_CANDIDATES })),
+			topN: opt(int({ description: `how many ranked candidates to return (1-${MAX_CANDIDATES}, default ${DEFAULT_CANDIDATES} - raise this before giving up on a search that found nothing)`, minimum: 1, maximum: MAX_CANDIDATES })),
 			fuzziness: opt(str({ description: '"AUTO" (default, tolerates typos), "1" or "2" (looser, for a name you suspect is garbled), or "0" (exact match only, for a very specific/short name)' })),
 		}),
 		replay: "safe", // read-only: safe to rerun after a crash

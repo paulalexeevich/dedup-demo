@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "hero-eyebrow-chip",
+        "value": "*",
+        "files": [
+          "docs/training.html"
+        ],
+        "createdAt": "2026-11-30T20:20:23.180Z",
+        "reason": "pre-existing in the user-provided base file (process-label eyebrow above h1 on the cover slide), adopted as-is when the user said to use this presentation as the base; not introduced or touched this session, out of scope for the exercise-slide restructuring task"
+      }
+    ]
+  }
+}

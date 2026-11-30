@@ -1,8 +1,14 @@
 import type { Client } from "@opensearch-project/opensearch";
 import { INDEX } from "./client.ts";
 
-/** Hard cap on candidates handed to the agent: more choices degrade LLM decisions. */
-export const MAX_CANDIDATES = 30;
+/** Default candidates handed to the agent: more choices degrade LLM decisions, so this stays small by default. */
+export const DEFAULT_CANDIDATES = 30;
+/**
+ * Ceiling an agent can explicitly request via topN when it suspects the default-size search missed the match
+ * (previously equal to DEFAULT_CANDIDATES, which made "request more" a no-op: default and cap were the same
+ * number, so there was never anything to widen into).
+ */
+export const MAX_CANDIDATES = 100;
 
 export interface ProductQuery {
 	name: string;
@@ -36,7 +42,7 @@ export async function searchCandidates(
 	q: ProductQuery,
 	opts: { topN?: number; excludeGuid?: string; fuzziness?: "AUTO" | "0" | "1" | "2" } = {},
 ): Promise<Candidate[]> {
-	const topN = Math.min(opts.topN ?? MAX_CANDIDATES, MAX_CANDIDATES);
+	const topN = Math.min(opts.topN ?? DEFAULT_CANDIDATES, MAX_CANDIDATES);
 	const should: object[] = [];
 	for (const [field, value, boost] of [
 		["size", clean(q.size), 2],
