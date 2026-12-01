@@ -1,0 +1,19 @@
+query_id,reason
+51afdca3-1421-5c27-85d6-3e19640ed885,different brand (Fresca vs High Noon)
+1d49be2a-d853-5953-9b49-8354a2f706d5,different brand (Ruffles vs Doritos)
+f813de26-7a73-5ca1-be56-c73a4613ec62,size differs 9.25 vs 8.25 oz
+ea86810d-f560-56f7-8e9e-f4d58562556e,different product (Cheetos Flamin Hot Lemon vs Crunch Pop Mix)
+0bc4190d-5f7c-57ed-934c-c383eb5b8508,different variant (Hawaiian Sweet&Spicy vs Kettle)
+b1535d44-bd17-5135-afce-09ed20fadf9a,different product (variety pack vs combo)
+86b67764-3123-5fb9-9b24-e3d46815b750,different spirit (whiskey vs vodka)
+ef939fe4-019b-5808-8c8c-b4b21f695b3f,different variant (Pink Lemonade Screwdriver vs Party Pack)
+0c31abdf-c550-5780-958b-4a9018f5a876,different expression (Madeira Finish vs Rare)
+b794e1a4-fb96-525f-a7d4-3a2fde22347b,size mismatch >5%
+7991f04f-418e-5eea-9341-6423a8b84035,size mismatch >5%
+3a6e62d2-0197-575a-aff6-3adcb856d7f1,size mismatch >5%
+32131891-2a8c-5160-97ba-9ba47f4d540c,size mismatch >5%
+1f201a40-24c7-5d7b-9876-4e4f762ebc28,size mismatch >5%
+464279f7-7279-5783-9af5-f30155a419ca,size mismatch (67.63 vs 20 oz)
+be307138-7499-544b-aa65-e5799f4af874,size mismatch (67.63 vs 20 oz)
+e1f3a190-5536-5902-b66e-f25d706f0197,pack size mismatch (1 vs 18 pack)
+fb61c44b-5817-52a6-aff0-c8796f9c4b4c,different flavor (Chili Cheese Nacho vs Spicy Ranch)

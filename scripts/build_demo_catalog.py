@@ -46,6 +46,11 @@ print("excluded classifications present:", sorted(bb[bb.excluded].classification
 # ---- evals ---------------------------------------------------------------
 ev = pd.read_csv(f"{SRC}/dataset_diageo_3563_doordash_408_June30.csv")
 n0 = len(ev)
+# hand-audited label mistakes (wrong brand/variant/size in expected product) - original source_product_id -> see reason
+EXCL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "demo_eval_exclusions.csv")
+excl_ids = set(pd.read_csv(EXCL).query_id) if os.path.exists(EXCL) else set()
+ev = ev[~ev.source_product_id.map(new_id).isin(excl_ids)]
+print("dropped", n0 - len(ev), "audited label mistakes")
 ev = ev[ev.expected_guid.isin(bb.index)]; n1 = len(ev)
 ev = ev[~bb.loc[ev.expected_guid, "classification"].str.lower().isin(EXCLUDE).values]
 print(f"eval rows: {n0} -> in BB {n1} -> after exclusions {len(ev)}\n", ev.Dataset.value_counts().to_dict())
