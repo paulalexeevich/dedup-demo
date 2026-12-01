@@ -26,6 +26,8 @@ Create a `.env` in the repo root with `OPENAI_API_KEY=sk-...` — it's git-ignor
 | WDC-Block (small, 80cc, end-to-end) | [webdatacommons.org/.../wdc-block](https://webdatacommons.org/largescaleproductcorpus/wdc-block/) | `python3 scripts/build_wdcb_dataset.py` |
 | Walmart-Amazon (Magellan/DeepMatcher) | [github.com/anhaidgroup/deepmatcher](https://github.com/anhaidgroup/deepmatcher/blob/master/Datasets.md) | `python3 scripts/build_wa_dataset.py` |
 
+Fourth, private source (BrandBank export + Diageo/Doordash eval sets): `DEDUP_SRC_DATA=<dir> python3 scripts/build_demo_catalog.py` builds `catalog_demo.csv` (~100k products, no Wine, anonymised IDs) and `queries_demo.csv` (combined Diageo + Doordash evals, `source` column). `--rename` writes the same data with renamed fields (`id,title,package_type,package_count,volume,department,segment`, `expected_id`) as `*_renamed.csv`. The source CSVs are not in this repo.
+
 All three take `--seed`, `--n-queries`, `--suffix` and `--exclude-queries <csv...>` (draw a second, disjoint sample to validate a prompt change without overfitting to the sample you tuned on — see Step 2 in the training doc).
 
 ## Run the agent
