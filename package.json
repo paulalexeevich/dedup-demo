@@ -6,6 +6,7 @@
   "scripts": {
     "os:start": "bash scripts/opensearch.sh start",
     "os:stop": "bash scripts/opensearch.sh stop",
+    "build:data": "python3 scripts/build_demo_catalog.py",
     "ingest": "node src/catalog/ingest.ts",
     "smoke:search": "node src/catalog/smoke.ts",
     "agent": "scripts/with-env.sh node src/agent/run.ts",

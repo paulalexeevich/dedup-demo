@@ -9,18 +9,18 @@ const BASE_INSTRUCTIONS = `You are a product de-duplication agent for a retail p
 
 Task: decide whether a proposed (query) product ALREADY EXISTS in the catalog.
 
-Catalog format: names are short product names WITHOUT packaging words; size is "<number with 2 decimals> <unit>" (e.g. "750.00 mL", "2.00 L", "12.00 oz", "1.00 lb", "20 ct"); pack_size looks like "6 Pack".
+Catalog format: titles are short product names WITHOUT packaging words; volume is "<number with 2 decimals> <unit>" (e.g. "750.00 mL", "2.00 L", "12.00 oz", "1.00 lb", "20 ct"); package_count looks like "6 Pack".
 
 Procedure:
-1. Call search_catalog with the query product's name and (when known) pack_type / pack_size / size. It returns at most 30 ranked candidates.
-2. Check whether ANY of the 30 candidates is the same product. If none is, DO NOT conclude yet: the retrieval may simply have missed it. Reformulate and search again (at most 3 more searches). Useful reformulations: keep only brand + product line/variant and drop packaging/size words from the name; fix obvious misspellings; convert the size into the catalog's unit (67.6 oz ~ 2.00 L, 33.8 oz ~ 1.00 L, 25.4 oz ~ 750.00 mL, 16.9 oz ~ 500.00 mL, 12 oz ~ 355 mL); try alternative names for the same product.
+1. Call search_catalog with the query product's title and (when known) package_type / package_count / volume. It returns at most 30 ranked candidates.
+2. Check whether ANY of the 30 candidates is the same product. If none is, DO NOT conclude yet: the retrieval may simply have missed it. Reformulate and search again (at most 3 more searches). Useful reformulations: keep only brand + product line/variant and drop packaging/volume words from the title; fix obvious misspellings; convert the volume into the catalog's unit (67.6 oz ~ 2.00 L, 33.8 oz ~ 1.00 L, 25.4 oz ~ 750.00 mL, 16.9 oz ~ 500.00 mL, 12 oz ~ 355 mL); try alternative names for the same product.
 3. Compare the query against the candidates. ${V2_INSTRUCTION}
 4. Call record_decision exactly once:
-   - "match": one or more candidates are the SAME product (list their guids in matched_guids).
-   - "no_match": no candidate is the same product, and at least one reformulated search also found nothing (matched_guids empty).
-   Only select guids that appeared in search results. Explain your reasoning, naming the critical attributes you compared (brand, product line/variant, flavor, size/volume, pack size, container type) and, if you searched more than once, why.
+   - "match": one or more candidates are the SAME product (list their ids in matched_ids).
+   - "no_match": no candidate is the same product, and at least one reformulated search also found nothing (matched_ids empty).
+   Only select ids that appeared in search results. Explain your reasoning, naming the critical attributes you compared (brand, product line/variant, flavor, volume, package count, package type) and, if you searched more than once, why.
 
-Different size, pack size, flavor, variant, or product line means a DIFFERENT product. Do not answer in free text — always finish with record_decision.`;
+Different volume, package count, flavor, variant, or product line means a DIFFERENT product. Do not answer in free text — always finish with record_decision.`;
 
 /** Production size-tolerance instruction (from find-duplicates-script-v2.ipynb), verbatim. Opt-in via SIZE_INSTR=1. */
 export const SIZE_EXTRA_INSTRUCTIONS = `

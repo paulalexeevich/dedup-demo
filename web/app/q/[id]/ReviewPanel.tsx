@@ -8,28 +8,28 @@ type Props = { item: Item; runId: string; filter: string; existing: Review | nul
 
 export default function ReviewPanel({ item, runId, filter, existing, nextId, datasetBadge }: Props) {
 	const router = useRouter();
-	const [chosen, setChosen] = useState<string[]>(existing?.chosen_guids ?? []);
+	const [chosen, setChosen] = useState<string[]>(existing?.chosen_ids ?? []);
 	const [note, setNote] = useState(existing?.note ?? "");
 	const [reviewer, setReviewer] = useState("");
 	const [reveal, setReveal] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
-	const agentPicks = item.decision?.matched_guids ?? [];
+	const agentPicks = item.decision?.matched_ids ?? [];
 
 	useEffect(() => { try { setReviewer(localStorage.getItem("dedup-reviewer") ?? ""); } catch {} }, []);
-	useEffect(() => { setChosen(existing?.chosen_guids ?? []); setNote(existing?.note ?? ""); setError(""); }, [item.query_id, existing]);
+	useEffect(() => { setChosen(existing?.chosen_ids ?? []); setNote(existing?.note ?? ""); setError(""); }, [item.query_id, existing]);
 
 	const toggle = (g: string) => setChosen((c) => (c.includes(g) ? c.filter((x) => x !== g) : [...c, g]));
 	async function save(verdict: "match" | "no_match" | "unsure") {
 		setBusy(true); setError("");
 		try { localStorage.setItem("dedup-reviewer", reviewer); } catch {}
-		const res = await fetch("/api/review", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query_id: item.query_id, verdict, chosen_guids: chosen, note, reviewer }) });
+		const res = await fetch("/api/review", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query_id: item.query_id, verdict, chosen_ids: chosen, note, reviewer }) });
 		setBusy(false);
 		if (!res.ok) { setError((await res.json().catch(() => ({}))).error ?? "Save failed"); return; }
 		router.push(nextId ? `/q/${nextId}?run=${runId}&f=${filter}` : `/?run=${runId}&f=${filter}`);
 		router.refresh();
 	}
-	const expectedInList = item.candidates.some((c) => c.guid === item.expected_guid);
+	const expectedInList = item.candidates.some((c) => c.id === item.expected_id);
 
 	return (
 		<div className="card">
@@ -40,8 +40,8 @@ export default function ReviewPanel({ item, runId, filter, existing, nextId, dat
 			</div>
 			{reveal && (
 				<div className="small row-prod" style={{ margin: "10px 0 0" }}>
-					<Thumb src={item.expected?.image_url} alt={item.expected?.name ?? "dataset product"} size={64} />
-					<div>Dataset says: <b>{item.expected ? `${item.expected.name} · ${[item.expected.pack_type, item.expected.pack_size, item.expected.size].filter(Boolean).join(" · ")}` : item.expected_guid}</b> {datasetBadge}
+					<Thumb src={item.expected?.image_url} alt={item.expected?.title ?? "dataset product"} size={64} />
+					<div>Dataset says: <b>{item.expected ? `${item.expected.title} · ${[item.expected.package_type, item.expected.package_count, item.expected.volume].filter(Boolean).join(" · ")}` : item.expected_id}</b> {datasetBadge}
 					{!expectedInList && <span className="badge b-bad" style={{ marginLeft: 6 }}>not among the candidates</span>}</div></div>
 			)}
 			<div className="actions" style={{ marginTop: 10 }}>
@@ -53,15 +53,15 @@ export default function ReviewPanel({ item, runId, filter, existing, nextId, dat
 					<thead><tr><th style={{ width: 36 }}></th><th>Catalog product</th><th>Pack</th><th>Size</th><th>Rank</th><th></th></tr></thead>
 					<tbody>
 						{item.candidates.map((c) => {
-							const sel = chosen.includes(c.guid), picked = agentPicks.includes(c.guid);
+							const sel = chosen.includes(c.id), picked = agentPicks.includes(c.id);
 							return (
-								<tr key={c.guid} className={`cand ${sel ? "sel" : ""} ${picked ? "agent" : ""}`} onClick={() => toggle(c.guid)} style={{ cursor: "pointer" }}>
-									<td><input type="checkbox" checked={sel} onChange={() => toggle(c.guid)} onClick={(e) => e.stopPropagation()} aria-label={`Select ${c.name}`} /></td>
-									<td><div className="row-prod"><Thumb src={c.image_url} alt={c.name} /><div>{c.name}<div className="mono muted">{c.guid.slice(0, 8)}</div></div></div></td>
-									<td className="small">{[c.pack_type, c.pack_size].filter(Boolean).join(" · ")}</td>
-									<td className="small">{c.size}</td>
+								<tr key={c.id} className={`cand ${sel ? "sel" : ""} ${picked ? "agent" : ""}`} onClick={() => toggle(c.id)} style={{ cursor: "pointer" }}>
+									<td><input type="checkbox" checked={sel} onChange={() => toggle(c.id)} onClick={(e) => e.stopPropagation()} aria-label={`Select ${c.title}`} /></td>
+									<td><div className="row-prod"><Thumb src={c.image_url} alt={c.title} /><div>{c.title}<div className="mono muted">{c.id.slice(0, 8)}</div></div></div></td>
+									<td className="small">{[c.package_type, c.package_count].filter(Boolean).join(" · ")}</td>
+									<td className="small">{c.volume}</td>
 									<td className="small muted">#{c.best_rank}<span title="search attempts that returned it"> · s{c.found_in.join(",")}</span></td>
-									<td>{picked && <span className="badge b-acc">agent pick</span>} {reveal && c.guid === item.expected_guid && <span className="badge b-ok">dataset</span>}</td>
+									<td>{picked && <span className="badge b-acc">agent pick</span>} {reveal && c.id === item.expected_id && <span className="badge b-ok">dataset</span>}</td>
 								</tr>
 							);
 						})}

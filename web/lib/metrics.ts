@@ -6,15 +6,15 @@ export function labelStatus(i: Item): LabelStatus {
 	const d = i.decision;
 	if (!d || d.decision === "error") return "none";
 	if (d.decision === "no_match") return "no_match";
-	return d.matched_guids.includes(i.expected_guid) ? "correct" : "different";
+	return d.matched_ids.includes(i.expected_id) ? "correct" : "different";
 }
 
-/** Agent vs a human label: truth = chosen guids (match) or none (no_match). "unsure" reviews are ignored. */
+/** Agent vs a human label: truth = chosen ids (match) or none (no_match). "unsure" reviews are ignored. */
 export function agentOkVsHuman(i: Item, r: Review): boolean | null {
 	if (r.verdict === "unsure" || !i.decision) return null;
 	const d = i.decision;
 	if (r.verdict === "no_match") return d.decision === "no_match";
-	return d.decision === "match" && d.matched_guids.length > 0 && d.matched_guids.every((g) => r.chosen_guids.includes(g));
+	return d.decision === "match" && d.matched_ids.length > 0 && d.matched_ids.every((g) => r.chosen_ids.includes(g));
 }
 
 export function runMetrics(run: Run, reviews: Map<string, Review>) {
@@ -28,7 +28,7 @@ export function runMetrics(run: Run, reviews: Map<string, Review>) {
 		const r = reviews.get(i.query_id); if (!r) continue;
 		const ok = agentOkVsHuman(i, r); if (ok === null) continue;
 		reviewed++; if (ok) agentOk++;
-		const humanSaysExpected = r.verdict === "match" && r.chosen_guids.includes(i.expected_guid);
+		const humanSaysExpected = r.verdict === "match" && r.chosen_ids.includes(i.expected_id);
 		if (!humanSaysExpected) datasetWrong++;
 	}
 	return { n, ...c, hist, avgSearches: searches / n, cost, reviewed, agentOk, datasetWrong };

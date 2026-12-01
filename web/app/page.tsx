@@ -18,7 +18,7 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
 			(filter === "different" && s === "different") || (filter === "rejected" && s === "no_match");
 	};
 	const counts = Object.fromEntries(FILTERS.map(([k]) => [k, run.items.filter((i) => pass(i, k)).length]));
-	const rows = run.items.filter((i) => pass(i, f) && (!q || i.name.toLowerCase().includes(q)));
+	const rows = run.items.filter((i) => pass(i, f) && (!q || i.title.toLowerCase().includes(q)));
 	const pages = Math.max(1, Math.ceil(rows.length / PAGE)), cur = Math.min(page, pages);
 	const href = (over: Record<string, string>) => `/?${new URLSearchParams({ run: runId, f, ...(q ? { q } : {}), ...over })}`;
 	const reviewed = reviews.size;
@@ -45,7 +45,7 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
 				<tbody>
 					{rows.slice((cur - 1) * PAGE, cur * PAGE).map((i) => (
 						<tr key={i.query_id} className="row">
-							<td><Link href={`/q/${i.query_id}?run=${runId}&f=${f}`}>{i.name}</Link><div className="small muted">{[i.pack_type, i.pack_size, i.size].filter(Boolean).join(" · ")}</div></td>
+							<td><Link href={`/q/${i.query_id}?run=${runId}&f=${f}`}>{i.title}</Link><div className="small muted">{[i.package_type, i.package_count, i.volume].filter(Boolean).join(" · ")}</div></td>
 							<td><DecisionBadge d={i.decision?.decision} /></td>
 							<td><LabelBadge s={labelStatus(i)} /></td>
 							<td className="muted">{i.searches.length}</td>

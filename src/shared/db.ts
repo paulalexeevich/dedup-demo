@@ -13,12 +13,12 @@ export function openResultsDb(path = process.env.RESULTS_DB ?? "data/demo.sqlite
 			candidates TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now'))
 		);
 		CREATE TABLE IF NOT EXISTS decisions (
-			query_id TEXT PRIMARY KEY, run_id TEXT NOT NULL, decision TEXT NOT NULL, matched_guids TEXT NOT NULL,
+			query_id TEXT PRIMARY KEY, run_id TEXT NOT NULL, decision TEXT NOT NULL, matched_ids TEXT NOT NULL,
 			reasoning TEXT NOT NULL, model TEXT NOT NULL, instruction_version TEXT NOT NULL,
 			input_tokens INTEGER, output_tokens INTEGER, cost_usd REAL, searches INTEGER, created_at TEXT NOT NULL DEFAULT (datetime('now'))
 		);
 		CREATE TABLE IF NOT EXISTS reviews (
-			query_id TEXT PRIMARY KEY, verdict TEXT NOT NULL, chosen_guids TEXT, note TEXT, reviewer TEXT,
+			query_id TEXT PRIMARY KEY, verdict TEXT NOT NULL, chosen_ids TEXT, note TEXT, reviewer TEXT,
 			created_at TEXT NOT NULL DEFAULT (datetime('now'))
 		);
 	`);
